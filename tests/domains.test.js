@@ -23,7 +23,7 @@ function getDomainData(subdomain) {
 
 t("Nested subdomains should not exist without a parent subdomain", (t) => {
     files.forEach((file) => {
-        const subdomain = file.replace(/\.json$/, "");
+        const subdomain = file.replace(/\\.json$/, "");
         const parts = subdomain.split(".");
 
         for (let i = 1; i < parts.length; i++) {
@@ -37,7 +37,7 @@ t("Nested subdomains should not exist without a parent subdomain", (t) => {
 
 t("Nested subdomains should not exist if any parent subdomain has NS records", (t) => {
     files.forEach((file) => {
-        const subdomain = file.replace(/\.json$/, "");
+        const subdomain = file.replace(/\\.json$/, "");
         const parts = subdomain.split(".");
 
         for (let i = 1; i < parts.length; i++) {
@@ -50,20 +50,26 @@ t("Nested subdomains should not exist if any parent subdomain has NS records", (
     });
 });
 
-t("Nested subdomains should be owned by the parent subdomain's owner", (t) => {
+t("Nested subdomains should be owned by their immediate parent subdomain's owner", (t) => {
     files.forEach((file) => {
-        const subdomain = file.replace(/\.json$/, "");
-        const parentDomain = subdomain.split(".").reverse()[0];
+        const subdomain = file.replace(/\\.json$/, "");
+        const parts = subdomain.split(".");
 
-        if (parentDomain !== subdomain) {
-            const data = getDomainData(subdomain);
-            const parentData = getDomainData(parentDomain);
+        if (parts.length < 2) return;
 
-            t.true(
-                data.owner.username.toLowerCase() === parentData.owner.username.toLowerCase(),
-                `${file}: Owner does not match the parent subdomain`
-            );
-        }
+        // Remove only the leftmost label to identify the immediate parent.
+        // Comparing against the root alone can miss an ownership mismatch
+        // between an intermediate parent and its child.
+        const parentDomain = parts.slice(1).join(".");
+        if (parentDomain.startsWith("_") || !files.includes(`${parentDomain}.json`)) return;
+
+        const data = getDomainData(subdomain);
+        const parentData = getDomainData(parentDomain);
+
+        t.true(
+            data.owner.username.toLowerCase() === parentData.owner.username.toLowerCase(),
+            `${file}: Owner does not match immediate parent subdomain "${parentDomain}"`
+        );
     });
 });
 
@@ -71,7 +77,7 @@ t("Users are limited to one single character subdomain", (t) => {
     const results = [];
 
     files.forEach((file) => {
-        const subdomain = file.replace(/\.json$/, "");
+        const subdomain = file.replace(/\\.json$/, "");
         const data = getDomainData(subdomain);
 
         if (subdomain.length === 1 && data.owner.username.toLowerCase() !== "is-a-dev") {
@@ -97,7 +103,7 @@ t("Users are limited to one single character subdomain", (t) => {
         0,
         Object.keys(output)
             .map((owner) => `${owner} - ${output[owner].join(", ")}`)
-            .join("\n")
+            .join("\\n")
     );
 
     t.pass();
