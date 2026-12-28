@@ -32,11 +32,11 @@ t("Users can only update their own subdomains", (t) => {
             .filter((file) => file.name.startsWith("domains/"))
             .map((file) => path.basename(file.name));
 
-        if (!changedJSONFiles && !deletedFiles) return t.pass();
+        if (changedJSONFiles.length === 0 && deletedJSONFiles.length === 0) return t.pass();
         if (process.env.PR_LABELS && process.env.PR_LABELS.includes("ci: bypass-owner-check")) return t.pass();
 
         changedJSONFiles.forEach((file) => {
-            const subdomain = file.replace(/\.json$/, "");
+            const subdomain = file.replace(/\\.json$/, "");
             const data = getDomainData(subdomain);
 
             if (data.owner.username === "is-a-dev") {
@@ -53,14 +53,14 @@ t("Users can only update their own subdomains", (t) => {
         });
 
         deletedJSONFiles.forEach((file) => {
-            const subdomain = file.replace(/\.json$/, "");
+            const subdomain = file.replace(/\\.json$/, "");
             const data = JSON.parse(
                 deletedFiles
                     .find((f) => f.name === `domains/${file}`)
-                    .data.split("\n")
+                    .data.split("\\n")
                     .filter((line) => line.startsWith("-") && !line.startsWith("---"))
                     .map((line) => line.substring(1))
-                    .join("\n")
+                    .join("\\n")
             );
 
             if (data.owner.username === "is-a-dev") {
